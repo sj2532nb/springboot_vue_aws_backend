@@ -22,13 +22,4 @@ public class WebConfig implements WebMvcConfigurer {
                 .allowedHeaders("*")
                 .allowCredentials(true);
     }
-
-    @Override
-    public void addResourceHandlers(ResourceHandlerRegistry registry){
-        registry.addResourceHandler("/images/**")
-                .addResourceLocations("file:///C:/upload/");
-
-        registry.addResourceHandler("/files/**")
-                .addResourceLocations("file:///C:/upload/");
-    }
 }
