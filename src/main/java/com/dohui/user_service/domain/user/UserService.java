@@ -1,10 +1,13 @@
 package com.dohui.user_service.domain.user;
 
+import com.dohui.user_service.domain.user.dto.request.ForgotPasswordRequest;
 import com.dohui.user_service.domain.user.dto.request.LoginRequest;
 import com.dohui.user_service.domain.user.dto.request.UpdatePasswordRequest;
 import com.dohui.user_service.domain.user.dto.response.LoginResponse;
 import com.dohui.user_service.domain.user.dto.response.UserResponse;
 import com.dohui.user_service.domain.user.dto.request.SignupRequest;
+import com.dohui.user_service.global.email.EmailService;
+import com.dohui.user_service.global.email.TempPasswordGenerator;
 import com.dohui.user_service.global.exception.EmailAlreadyExistsException;
 import com.dohui.user_service.global.exception.InvalidLoginException;
 import com.dohui.user_service.global.exception.InvalidPasswordException;
@@ -23,6 +26,7 @@ public class UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtProvider jwtProvider;
+    private final EmailService emailService;
 
     // 회원가입
     public UserResponse signup(SignupRequest request){
@@ -148,5 +152,16 @@ public class UserService {
             throw new IllegalStateException("탈퇴한 회원입니다");
         }
         user.softDelete();
+    }
+
+    // 비밀번호 찾기(임시 비밀번호 발급)
+    @Transactional
+    public void forgotPassword(ForgotPasswordRequest request){
+        User user = userRepository.findByEmailAndDeletedFalse(request.getEmail()).orElseThrow(()->new RuntimeException("존재하지않는 이메일입니다"));
+
+        String tempPassword = TempPasswordGenerator.generate();
+        user.updatePassword(passwordEncoder.encode(tempPassword));
+
+        emailService.sendTempPassword(user.getEmail(), tempPassword);
     }
 }

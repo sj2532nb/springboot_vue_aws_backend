@@ -1,16 +1,15 @@
 package com.dohui.user_service.domain.user.controller;
 
 import com.dohui.user_service.domain.user.UserService;
-import com.dohui.user_service.domain.user.dto.request.LoginRequest;
-import com.dohui.user_service.domain.user.dto.request.SignupRequest;
-import com.dohui.user_service.domain.user.dto.request.UpdateNicknameRequest;
-import com.dohui.user_service.domain.user.dto.request.UpdatePasswordRequest;
+import com.dohui.user_service.domain.user.dto.request.*;
 import com.dohui.user_service.domain.user.dto.response.LoginResponse;
 import com.dohui.user_service.domain.user.dto.response.UserResponse;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -66,6 +65,14 @@ public class UserController {
     public void withdraw(Authentication authentication){
         Long userId = Long.valueOf(authentication.getName());
         userService.withdraw(userId);
+    }
+
+    // 비밀번호 찾기(임시 비밀번호 발급)
+    @PostMapping("/forgot-password")
+    public ResponseEntity<Void> forgotPassword(@RequestBody @Valid ForgotPasswordRequest request){
+        userService.forgotPassword(request);
+
+        return ResponseEntity.ok().build();
     }
 
 

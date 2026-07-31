@@ -36,6 +36,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         if (
                 uri.startsWith("/api/users/login") ||
                 uri.startsWith("/api/users/signup") ||
+                uri.startsWith("/api/users/forgot-password") ||
                 uri.startsWith("/v3/api-docs") ||
                 uri.startsWith("/swagger-ui")
         ) {
