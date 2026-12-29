@@ -36,9 +36,11 @@ public class CommentController {
     public CommentPageResponse getComments(
             @PathVariable Long postId,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size
+            @RequestParam(defaultValue = "10") int size,
+            Authentication authentication
     ) {
-        return commentService.findByPost(postId, page, size);
+        Long userId = Long.valueOf(authentication.getName());
+        return commentService.findByPost(postId, userId, page, size);
     }
 
 

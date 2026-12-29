@@ -91,4 +91,9 @@ public class Post extends BaseEntity {
     public void softDelete() {
         this.deleted = true;
     }
+
+    // 공개 글이거나 작성자 본인이면 읽기 가능
+    public boolean isReadableBy(Long viewerId) {
+        return !isPrivate() || this.user.getId().equals(viewerId);
+    }
 }

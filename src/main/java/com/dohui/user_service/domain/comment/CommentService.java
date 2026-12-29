@@ -29,7 +29,7 @@ public class CommentService {
     // 댓글 작성
     public Long create(Long userId, Long postId, String content, Long parentId){
         User user = userRepository.findById(userId).orElseThrow(()-> new IllegalArgumentException("유저 없음"));
-        Post post = postRepository.findById(postId).orElseThrow(()-> new IllegalArgumentException("게시글 없음"));
+        Post post = getReadablePost(postId, userId);
         Comment parent = null;
         if(parentId != null){
             parent = commentRepository.findById(parentId).orElseThrow(() -> new IllegalArgumentException("부모 댓글 없음"));
@@ -52,7 +52,9 @@ public class CommentService {
 
     // 댓글 조회
     @Transactional(readOnly = true)
-    public CommentPageResponse findByPost(Long postId, int page, int size){
+    public CommentPageResponse findByPost(Long postId, Long userId, int page, int size){
+        getReadablePost(postId, userId);
+
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.ASC, "id"));
         // 부모 댓글 페이징
         Page<Comment> parentPage = commentRepository.findByPostIdAndParentIsNull(postId, pageable);
@@ -110,9 +112,7 @@ public class CommentService {
             comment.softDelete();
             comment.getPost().decreaseCommentCount();
         }
-        System.out.println(authentication.getAuthorities());
-        System.out.println("userId: " + userId);
-        System.out.println("comment userId: " + comment.getUser().getId());
+
         return commentId;
     }
 
@@ -120,5 +120,16 @@ public class CommentService {
     @Transactional(readOnly = true)
     public Page<MyCommentResponse> getMyComments(Long userId, Pageable pageable){
         return commentRepository.findByUserIdAndDeletedFalse(userId, pageable).map(MyCommentResponse::from);
+    }
+
+    // 삭제되지 않았고 읽기 권한이 있는 글만 조회
+    private Post getReadablePost(Long postId, Long userId) {
+        Post post = postRepository.findByIdAndDeletedFalse(postId)
+                .orElseThrow(() -> new IllegalArgumentException("게시글 없음"));
+
+        if (!post.isReadableBy(userId)) {
+            throw new AccessDeniedException("접근 권한이 없습니다");
+        }
+        return post;
     }
 }

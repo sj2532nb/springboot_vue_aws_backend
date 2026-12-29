@@ -68,7 +68,7 @@ public interface PostRepository extends JpaRepository<Post, Long>, JpaSpecificat
             WHERE p.id < :postId
             AND p.deleted = false
             AND p.isPrivate = true
-            AND p.user.id >= :userId
+            AND p.user.id = :userId
             ORDER BY p.id DESC
             LIMIT 5
             """)
