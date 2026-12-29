@@ -1,0 +1,100 @@
+name: Deploy backend
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 배포가 겹치지 않도록 한 번에 하나씩 실행
+concurrency:
+  group: deploy-backend
+  cancel-in-progress: false
+
+env:
+  JAR_NAME: user-service-0.0.1-SNAPSHOT.jar
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: 코드 내려받기
+        uses: actions/checkout@v5
+
+      - name: Java 17 설치
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: 테스트 및 빌드
+        run: |
+          chmod +x gradlew
+          ./gradlew build
+
+      - name: SSH 키 준비
+        env:
+          SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+
+      - name: jar 전송
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+        run: |
+          scp -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new \
+            "build/libs/$JAR_NAME" "ubuntu@$EC2_HOST:/home/ubuntu/user-service-new.jar"
+
+      - name: 교체, 재시작, 상태 확인
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+        run: |
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new \
+            "ubuntu@$EC2_HOST" bash -s -- "$JAR_NAME" <<'EOF'
+          set -euo pipefail
+          cd /home/ubuntu
+          JAR="$1"
+
+          # 설정 파일이 없으면 서버가 뜨지 못하므로 교체 전에 중단
+          if [ ! -f application.yaml ]; then
+            echo "/home/ubuntu/application.yaml 이 없어 배포를 중단합니다."
+            exit 1
+          fi
+
+          wait_until_up() {
+            for _ in $(seq 1 60); do
+              code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 http://localhost:8080/api/posts || true)
+              if [ "$code" = "200" ]; then return 0; fi
+              sleep 3
+            done
+            return 1
+          }
+
+          cp "$JAR" "$JAR.bak"
+          mv user-service-new.jar "$JAR"
+          sudo systemctl restart user-service
+
+          if wait_until_up; then
+            echo "배포 성공"
+            exit 0
+          fi
+
+          echo "새 버전이 응답하지 않아 이전 버전으로 되돌립니다."
+          cp "$JAR.bak" user-service-old.jar
+          mv user-service-old.jar "$JAR"
+          sudo systemctl restart user-service
+          if wait_until_up; then
+            echo "이전 버전으로 복구했습니다."
+          else
+            echo "이전 버전도 응답하지 않습니다. EC2의 app.log를 확인하세요."
+          fi
+          exit 1
+          EOF

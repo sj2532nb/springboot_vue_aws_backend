@@ -1,0 +1,33 @@
+# 테스트 전용 설정 (실제 비밀 값 없음, GitHub에 올려도 됨)
+spring:
+  datasource:
+    url: jdbc:h2:mem:testdb;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+    driver-class-name: org.h2.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+    database-platform: org.hibernate.dialect.H2Dialect
+
+  mail:
+    host: localhost
+    port: 2525
+
+  cloud:
+    aws:
+      region:
+        static: ap-northeast-2
+      s3:
+        enabled: false
+
+jwt:
+  secret: test-only-secret-key-not-used-in-production-0000
+  access-token-expiration: 3600000
+
+cloud:
+  aws:
+    s3:
+      bucket: test-bucket
